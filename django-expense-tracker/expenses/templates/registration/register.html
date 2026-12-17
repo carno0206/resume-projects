@@ -1,0 +1,2 @@
+{% extends 'expenses/base.html' %}
+{% block content %}<section class="panel"><h1>Create account</h1><form method="post">{% csrf_token %}{{ form.as_p }}<button>Register</button></form><p><a href="{% url 'login' %}">Already have an account?</a></p></section>{% endblock %}

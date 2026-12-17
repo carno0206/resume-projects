@@ -1,3 +1,6 @@
+import csv
+from sklearn.metrics import classification_report
+from sklearn.model_selection import train_test_split
 from sklearn.pipeline import make_pipeline
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -24,10 +27,46 @@ NEGATIVE = [
     "An awful film with terrible acting", "The story was weak and I hated the ending",
 ]
 
-def train_model():
-    return make_pipeline(TfidfVectorizer(ngram_range=(1, 2)), LogisticRegression(random_state=42)).fit(
-        POSITIVE + NEGATIVE, ["positive"] * len(POSITIVE) + ["negative"] * len(NEGATIVE)
-    )
+def make_model():
+    return make_pipeline(TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True,
+                                         max_features=100000),
+                         LogisticRegression(random_state=42, max_iter=1000))
+
+def load_reviews(path):
+    with open(path, encoding="utf-8-sig", newline="") as source:
+        rows = list(csv.DictReader(source))
+    reviews, labels = [], []
+    for row in rows:
+        text = row.get("review", "").strip()
+        label = row.get("sentiment", "").strip().lower()
+        if not text or label not in {"positive", "negative"}:
+            raise ValueError("CSV requires nonempty review and positive/negative sentiment.")
+        reviews.append(text)
+        labels.append(label)
+    if min(labels.count("positive"), labels.count("negative")) < 5:
+        raise ValueError("Provide at least five reviews of each class.")
+    return reviews, labels
+
+def train_model(dataset=None, imdb=False):
+    if imdb:
+        from datasets import load_dataset
+        data = load_dataset("stanfordnlp/imdb")
+        train, test = data["train"], data["test"]
+        # IMDB labels: 0=negative, 1=positive. Keep string labels for the interface.
+        labels = ["positive" if y == 1 else "negative" for y in train["label"]]
+        model = make_model().fit(train["text"], labels)
+        expected = ["positive" if y == 1 else "negative" for y in test["label"]]
+        print(classification_report(expected, model.predict(test["text"]), zero_division=0))
+        return model
+    if dataset:
+        reviews, labels = load_reviews(dataset)
+        x_train, x_test, y_train, y_test = train_test_split(
+            reviews, labels, test_size=0.2, random_state=42, stratify=labels)
+        model = make_model().fit(x_train, y_train)
+        print(classification_report(y_test, model.predict(x_test), zero_division=0))
+        return model
+    return make_model().fit(POSITIVE + NEGATIVE,
+                            ["positive"] * len(POSITIVE) + ["negative"] * len(NEGATIVE))
 
 def predict(model, review):
     if not review.strip():

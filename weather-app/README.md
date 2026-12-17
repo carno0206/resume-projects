@@ -1,8 +1,2 @@
 # City Weather
-React city search using Open-Meteo's public geocoding and forecast APIs. Choose among matching cities to display current model-derived weather conditions, temperature, humidity and wind. No API key is needed for the free noncommercial endpoint; check the provider terms for other usage.
-
-```bash
-npm install
-npm run dev
-```
-Requires internet. See https://open-meteo.com/en/docs and https://open-meteo.com/en/docs/geocoding-api. Run `npm run build` for a static bundle.
+React + Open-Meteo geocoding, current weather and seven-day forecast (daily high/low, condition, rain probability). Network requests have a timeout; successful responses are cached locally and reused when the network/API fails, with a visible saved-data timestamp. First-time searches still need internet. Cached data may be outdated; do not rely on it for severe-weather safety. Run `npm install`, `npm run dev`, or `npm run build`. No API key is required for the free noncommercial endpoint. See https://open-meteo.com/en/docs.
