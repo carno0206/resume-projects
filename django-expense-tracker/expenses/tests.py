@@ -1,10 +1,10 @@
 from decimal import Decimal
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TransactionTestCase
 from django.urls import reverse
 from .models import Expense
 
-class ExpenseTests(TestCase):
+class ExpenseTests(TransactionTestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username='alice', password='a-test-password')
         self.client.force_login(self.user)
@@ -52,3 +52,11 @@ class ExpenseTests(TestCase):
         response = self.client.get(reverse('export'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Lunch')
+
+    def test_invalid_object_id(self):
+        self.assertEqual(self.client.get('/not-an-id/edit/').status_code, 404)
+
+    def test_mongo_object_id(self):
+        from bson import ObjectId
+        expense = Expense.objects.create(owner=self.user, **self.data)
+        self.assertIsInstance(expense.pk, ObjectId)
